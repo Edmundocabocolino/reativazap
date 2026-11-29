@@ -1,21 +1,25 @@
 import express from 'express';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
 
 import clienteRoutes from './routes/clienteRoutes.js';
 import atendimentoRoutes from './routes/atendimentoRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import automacaoRoutes from './routes/automacaoRoutes.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
 const app = express();
 
-//Permite receber dados no formato JSON
 app.use(express.json());
 
-//Servir arquivos estaticos (html,css,js)da pasta 'public'
-app.use(express.static('public'));
+// Serve static files using absolute path (required for cloud hosting)
+app.use(express.static(join(__dirname, '..', 'public')));
 
-//Registro de rotas dos clientes
 app.use('/api/clientes', clienteRoutes);
-app.use('/api/atendimentos', atendimentoRoutes);  // Registrar o endpoint 
+app.use('/api/atendimentos', atendimentoRoutes);
 app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/automacao', automacaoRoutes); // Rota para o botão disparar o robô
+app.use('/api/automacao', automacaoRoutes);
+
 export default app;
