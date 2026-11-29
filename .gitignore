@@ -10,3 +10,4 @@ generated/
 .claude/
 .windsurf/
 skills-lock.json
+.neon
