@@ -2,60 +2,45 @@ import cron from 'node-cron';
 import * as atendimentoService from '../services/atendimentoService.js';
 import * as whatsappService from '../services/whatsappService.js';
 
-/**
- * Funçao principal que processa os lembretes pendentes
- */
 export async function processarLembretesDoDia() {
-    console.log('\n [ROBÔ] Verificando se há clientes para reativar hoje...');
-
-    try{
-        // Pergunta para o banco quem precisa de lembrete hoje
+    try {
         const lembretesPendentes = await atendimentoService.listarLembretePendente();
 
-        if (lembretesPendentes.length === 0){
-            console.log('[ROBÔ] Nehnum lembrete pendente.Tudo em dia');
+        if (lembretesPendentes.length === 0) {
+            console.log('[job:lembretes] Nenhum lembrete pendente para processar.');
             return;
         }
-   
-    console.log(`[ROBÔ]Emcontrados ${lembretesPendentes.length} cliente(s) para notificar!\n`);
-    
-    //Percorre cada cliente que venceu o prazo
-    for (const atendimento of lembretesPendentes){
-        const cliente = atendimento.cliente;
 
-        //Monta a mensagem personalizada
-        const mensagem = whatsappService.formatarMensagemLembrete({
-            nomeCliente: cliente.nome,
-            descricaoServico: atendimento.descricao,
-            frequenciaDias: atendimento.frequenciaDias
-        });
-        // Dispara via whatsApp
-        await whatsappService.enviarMensagemWhatsApp({
-            telefone: cliente.telefone,
-            mensagem
-        });
+        console.log(`[job:lembretes] Processando ${lembretesPendentes.length} lembrete(s)...`);
 
-        //Marca no banco de dados como ENVIADO(evita envio duplicado)
-        await atendimentoService.marcarComoEnviado(atendimento.id);
-        console.log(`[ROBÔ] Lembrete do cliente"${cliente.nome}" marcado como ENVIADO no banco.\n`);
+        for (const atendimento of lembretesPendentes) {
+            const { cliente } = atendimento;
+
+            const mensagem = whatsappService.formatarMensagemLembrete({
+                nomeCliente: cliente.nome,
+                descricaoServico: atendimento.descricao,
+                frequenciaDias: atendimento.frequenciaDias
+            });
+
+            await whatsappService.enviarMensagemWhatsApp({
+                telefone: cliente.telefone,
+                mensagem
+            });
+
+            await atendimentoService.marcarComoEnviado(atendimento.id);
+            console.log(`[job:lembretes] Atendimento ${atendimento.id} atualizado para ENVIADO.`);
+        }
+    } catch (error) {
+        console.error('[job:lembretes] Falha ao processar lembretes:', error);
     }
-    console.log('[ROBÔ] Todos os lembretes do ciclo foram disparados com sucesso!\n');
-    } catch(error){
-        console.error('[ROBÔ] Erro durante o processamento de lembretes:',error);
-    }
-    
 }
 
-/**
- * Inicializa o agendador automatico
- */
-
-export function iniciarRoboLembretes(){
-    // Agenda para rodar todo dia às 09:00 da manhã
-    cron.schedule('0  9  *  *  *', async () => {
-        console.log('[CRON] 09:00 da manhã: Iniciando rotina diária de lembretes!');
+export function iniciarRoboLembretes() {
+    // Executa diariamente às 09:00
+    cron.schedule('0 9 * * *', async () => {
+        console.log('[cron] Disparando rotina de lembretes diários...');
         await processarLembretesDoDia();
     });
 
-    console.log('Robô de lembretes ativado: (Agendado para rodar diariamente ás 09:00')
+    console.log('[cron] Agendador iniciado (09:00 diariamente).');
 }

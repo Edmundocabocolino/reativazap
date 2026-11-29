@@ -1,10 +1,9 @@
 import { prisma } from '../config/prisma.js';
 
 export async function obterMetricas() {
-    // 1. Contagens rápidas usando o método count() do Prisma
     const totalClientes = await prisma.client.count();
     const totalAtendimentos = await prisma.atendimento.count();
-    
+
     const lembretesPendentes = await prisma.atendimento.count({
         where: { statusLembrete: 'PENDENTE' }
     });
@@ -13,7 +12,6 @@ export async function obterMetricas() {
         where: { statusLembrete: 'ENVIADO' }
     });
 
-    // 2. Busca os próximos 5 clientes que vão receber lembrete
     const proximosLembretes = await prisma.atendimento.findMany({
         where: { statusLembrete: 'PENDENTE' },
         orderBy: { proximoLembrete: 'asc' },
