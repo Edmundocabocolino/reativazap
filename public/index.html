@@ -205,6 +205,7 @@
         async function carregarDashboard() {
             try {
                 const res = await fetch('/api/dashboard');
+                if (!res.ok) throw new Error('Falha ao carregar métricas.');
                 const data = await res.json();
 
                 document.getElementById('metricTotalClientes').innerText = data.metricas.totalClientes;
@@ -233,6 +234,7 @@
         async function carregarClientes() {
             try {
                 const res = await fetch('/api/clientes');
+                if (!res.ok) throw new Error('Falha ao carregar clientes.');
                 const clientes = await res.json();
 
                 const select = document.getElementById('atendimentoClienteId');
@@ -271,7 +273,8 @@
                     body: JSON.stringify({ nome, telefone })
                 });
 
-                if (!res.ok) throw new Error('Não foi possível cadastrar o cliente.');
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.erro || 'Não foi possível cadastrar o cliente.');
 
                 mostrarAlerta('Cliente cadastrado com sucesso.');
                 document.getElementById('formCliente').reset();
@@ -306,7 +309,8 @@
                     body: JSON.stringify({ nome, telefone })
                 });
 
-                if (!res.ok) throw new Error('Não foi possível atualizar o cliente.');
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.erro || 'Não foi possível atualizar o cliente.');
 
                 mostrarAlerta('Dados atualizados com sucesso.');
                 fecharModalEdicao();
@@ -346,7 +350,8 @@
                     body: JSON.stringify({ clienteId, descricao, dataServico, frequenciaDias })
                 });
 
-                if (!res.ok) throw new Error('Não foi possível registrar o atendimento.');
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.erro || 'Não foi possível registrar o atendimento.');
 
                 mostrarAlerta('Atendimento registrado.');
                 document.getElementById('atendimentoDescricao').value = '';
@@ -362,11 +367,14 @@
             btn.innerText = 'Processando...';
 
             try {
-                await fetch('/api/automacao/executar', { method: 'POST' });
-                mostrarAlerta('Rotina executada.');
+                const res = await fetch('/api/automacao/executar', { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.erro || 'Erro na execução.');
+
+                mostrarAlerta(data.mensagem || 'Rotina executada.');
                 await carregarDashboard();
             } catch (err) {
-                mostrarAlerta('Erro na execução.', 'erro');
+                mostrarAlerta(err.message || 'Erro na execução.', 'erro');
             } finally {
                 btn.disabled = false;
                 btn.innerText = 'Disparar Lembretes Manuais';

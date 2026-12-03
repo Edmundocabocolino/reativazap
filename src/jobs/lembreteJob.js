@@ -36,11 +36,14 @@ export async function processarLembretesDoDia() {
 }
 
 export function iniciarRoboLembretes() {
-    // Executa diariamente às 09:00
+    // Executa diariamente às 09:00 no horário de Brasília
     cron.schedule('0 9 * * *', async () => {
         console.log('[cron] Disparando rotina de lembretes diários...');
         await processarLembretesDoDia();
+    }, {
+        timezone: 'America/Sao_Paulo',
+        noOverlap: true
     });
 
-    console.log('[cron] Agendador iniciado (09:00 diariamente).');
+    console.log('[cron] Agendador iniciado (09:00 America/Sao_Paulo).');
 }
